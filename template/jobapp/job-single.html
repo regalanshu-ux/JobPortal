@@ -1,0 +1,344 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load is_job_already_applied %}
+{% load is_job_already_saved %}
+
+{% block title %}{{ job.title }} at {{ job.company_name }} — JobPortal{% endblock %}
+
+{% block content %}
+
+<!-- ── PAGE BANNER & BREADCRUMBS ──────────────── -->
+<div class="jp-page-banner">
+  <div class="container" style="position:relative; z-index:1;">
+    <div class="jp-breadcrumbs">
+      <a href="{% url 'jobapp:home' %}">Home</a>
+      <span>/</span>
+      <a href="{% url 'jobapp:job-list' %}">Jobs</a>
+      <span>/</span>
+      <span>{{ job.category.name|default:"Opportunity" }}</span>
+    </div>
+    <h1 style="margin-top:12px;">{{ job.title }}</h1>
+    <p>at <strong style="color:#fff;">{{ job.company_name }}</strong> &bull; 📍 {{ job.location }}</p>
+  </div>
+</div>
+
+<div class="container" style="margin-top:-36px; position:relative; z-index:2; padding-bottom:70px;">
+  {% include 'messages.html' %}
+
+  <!-- ── MAIN HEADER CARD ──────────────────────── -->
+  <div class="jp-job-header-card">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:20px;">
+      
+      <!-- Company & Job Info -->
+      <div style="display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+        <div class="jp-job-logo-lg">
+          {{ job.company_name|slice:":2"|upper }}
+        </div>
+        <div>
+          <h2 style="font-size:1.6rem; font-weight:800; color:var(--text-primary); margin-bottom:6px;">
+            {{ job.title }}
+          </h2>
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:0.9rem;">
+            <a href="{{ job.url }}" target="_blank" rel="noopener" style="font-weight:700; color:var(--accent); text-decoration:none;">
+              🏢 {{ job.company_name }} ↗
+            </a>
+            <span style="color:var(--text-muted);">&bull;</span>
+            <span style="color:var(--text-secondary);">📍 {{ job.location }}</span>
+            <span style="color:var(--text-muted);">&bull;</span>
+            <span style="color:var(--text-muted); font-size:0.85rem;">Posted {{ job.timestamp|date:"d M Y" }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons (Apply / Save / Edit / Delete) -->
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        
+        <!-- Save Job Button -->
+        {% if user.is_authenticated and user.role == 'employee' %}
+          {% is_job_already_saved job request.user as is_saved %}
+          {% if is_saved %}
+            <span class="jp-btn" style="background:rgba(239, 68, 68, 0.1); color:var(--danger); border:1px solid rgba(239,68,68,0.2); font-weight:600;">
+              ❤️ Saved
+            </span>
+          {% else %}
+            <form action="{% url 'jobapp:bookmark-job' job.id %}" method="POST" style="margin:0;">
+              {% csrf_token %}
+              <input type="hidden" name="job" value="{{ job.id }}">
+              <button type="submit" class="jp-btn jp-btn-outline" style="font-weight:600;">
+                🤍 Save Job
+              </button>
+            </form>
+          {% endif %}
+        {% endif %}
+
+        <!-- Apply / Manage Buttons -->
+        {% if user.is_authenticated and user.role == 'employee' %}
+          {% is_job_already_applied job request.user as is_applied %}
+          {% if is_applied %}
+            <span class="jp-badge jp-badge-success" style="padding:10px 20px; font-size:0.9rem; border-radius:12px;">
+              ✓ Already Applied
+            </span>
+          {% else %}
+            <form action="{% url 'jobapp:apply-job' job.id %}" method="POST" style="margin:0;">
+              {% csrf_token %}
+              <input type="hidden" name="job" value="{{ job.id }}">
+              <button type="submit" class="jp-btn jp-btn-primary" style="padding:12px 28px; font-size:0.95rem; font-weight:700;">
+                Apply Now ⚡
+              </button>
+            </form>
+          {% endif %}
+
+        {% elif request.user.id == job.user.id and user.role == 'employer' %}
+          <a href="{% url 'jobapp:edit-job' job.id %}" class="jp-btn jp-btn-outline" style="padding:10px 20px;">
+            ✏️ Edit Job
+          </a>
+          <button onclick="call_sw_alert_func('{% url 'jobapp:delete' job.id %}','{{ job.id }}','Once deleted, this post cannot be recovered!')"
+                  class="jp-btn" style="background:rgba(239, 68, 68, 0.12); color:var(--danger); border:1px solid rgba(239, 68, 68, 0.25);">
+            🗑️ Delete
+          </button>
+
+        {% elif not user.is_authenticated %}
+          <a href="{% url 'account:login' %}?next={% url 'jobapp:single-job' job.id %}" class="jp-btn jp-btn-primary" style="padding:12px 28px; font-size:0.95rem; font-weight:700;">
+            Sign In to Apply &rarr;
+          </a>
+        {% endif %}
+
+      </div>
+    </div>
+
+    <!-- Job Specs Grid -->
+    <div class="jp-spec-grid">
+      <div class="jp-spec-item">
+        <div class="jp-spec-icon">💼</div>
+        <div>
+          <div class="jp-spec-label">Employment</div>
+          <div class="jp-spec-val">
+            {% if job.job_type == '1' %}Full Time
+            {% elif job.job_type == '2' %}Part Time
+            {% else %}Internship{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="jp-spec-item">
+        <div class="jp-spec-icon">💰</div>
+        <div>
+          <div class="jp-spec-label">Compensation</div>
+          <div class="jp-spec-val">{% if job.salary %}{{ job.salary }}{% else %}Competitive{% endif %}</div>
+        </div>
+      </div>
+
+      <div class="jp-spec-item">
+        <div class="jp-spec-icon">📍</div>
+        <div>
+          <div class="jp-spec-label">Location</div>
+          <div class="jp-spec-val">{{ job.location }}</div>
+        </div>
+      </div>
+
+      <div class="jp-spec-item">
+        <div class="jp-spec-icon">⏳</div>
+        <div>
+          <div class="jp-spec-label">Deadline</div>
+          <div class="jp-spec-val">{{ job.last_date|date:"d M Y" }}</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── CONTENT 2-COLUMN LAYOUT ────────────────── -->
+  <div class="row">
+    
+    <!-- Left Column: Details & Description -->
+    <div class="col-lg-8 mb-4">
+      
+      <!-- Description Card -->
+      <div class="jp-card" style="padding:32px; margin-bottom:24px;">
+        <h3 style="font-size:1.25rem; font-weight:800; color:var(--text-primary); margin-bottom:20px; display:flex; align-items:center; gap:8px;">
+          <span>📝</span> Job Description &amp; Requirements
+        </h3>
+        
+        <div style="font-size:0.95rem; line-height:1.8; color:var(--text-secondary);">
+          {{ job.description|safe }}
+        </div>
+      </div>
+
+      <!-- About Company Card (if available) -->
+      {% if job.company_description %}
+      <div class="jp-card" style="padding:32px; margin-bottom:24px;">
+        <h3 style="font-size:1.25rem; font-weight:800; color:var(--text-primary); margin-bottom:16px; display:flex; align-items:center; gap:8px;">
+          <span>🏢</span> About {{ job.company_name }}
+        </h3>
+        <div style="font-size:0.92rem; line-height:1.8; color:var(--text-secondary);">
+          {{ job.company_description|safe }}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Bottom Quick Apply Bar -->
+      <div class="jp-card" style="padding:24px; background:linear-gradient(135deg, rgba(79, 70, 229, 0.08), rgba(124, 58, 237, 0.08)); border-color:rgba(79, 70, 229, 0.25); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+        <div>
+          <h4 style="font-size:1.1rem; font-weight:800; color:var(--text-primary); margin:0;">Interested in this role?</h4>
+          <p style="font-size:0.85rem; color:var(--text-secondary); margin:4px 0 0;">Applications close on {{ job.last_date|date:"F d, Y" }}.</p>
+        </div>
+
+        {% if user.is_authenticated and user.role == 'employee' %}
+          {% if is_applied %}
+            <span class="jp-badge jp-badge-success" style="padding:10px 20px;">✓ Applied</span>
+          {% else %}
+            <form action="{% url 'jobapp:apply-job' job.id %}" method="POST" style="margin:0;">
+              {% csrf_token %}
+              <input type="hidden" name="job" value="{{ job.id }}">
+              <button type="submit" class="jp-btn jp-btn-primary" style="padding:12px 30px; font-weight:700;">
+                Apply Now ⚡
+              </button>
+            </form>
+          {% endif %}
+        {% elif not user.is_authenticated %}
+          <a href="{% url 'account:login' %}?next={% url 'jobapp:single-job' job.id %}" class="jp-btn jp-btn-primary" style="padding:12px 26px; font-weight:700;">
+            Sign In to Apply
+          </a>
+        {% endif %}
+      </div>
+
+    </div>
+
+    <!-- Right Sidebar -->
+    <div class="col-lg-4">
+      
+      <!-- Overview Card -->
+      <div class="jp-card" style="padding:24px; margin-bottom:20px;">
+        <h4 style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin-bottom:18px;">
+          Job Overview
+        </h4>
+        
+        <table style="width:100%; font-size:0.88rem;">
+          <tr>
+            <td style="padding:8px 0; color:var(--text-muted); width:120px;">Company</td>
+            <td style="font-weight:600; text-align:right;">{{ job.company_name }}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0; color:var(--text-muted);">Category</td>
+            <td style="font-weight:600; text-align:right;">{{ job.category.name|default:"Technology" }}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0; color:var(--text-muted);">Location</td>
+            <td style="font-weight:600; text-align:right;">{{ job.location }}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0; color:var(--text-muted);">Type</td>
+            <td style="font-weight:600; text-align:right;">
+              {% if job.job_type == '1' %}Full Time
+              {% elif job.job_type == '2' %}Part Time
+              {% else %}Internship{% endif %}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0; color:var(--text-muted);">Salary</td>
+            <td style="font-weight:700; color:var(--accent); text-align:right;">
+              {% if job.salary %}{{ job.salary }}{% else %}Negotiable{% endif %}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0; color:var(--text-muted);">Posted</td>
+            <td style="font-weight:500; text-align:right;">{{ job.timestamp|date:"d M Y" }}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0; color:var(--text-muted);">Deadline</td>
+            <td style="font-weight:600; color:var(--danger); text-align:right;">{{ job.last_date|date:"d M Y" }}</td>
+          </tr>
+        </table>
+
+        {% if job.url %}
+        <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border-color);">
+          <a href="{{ job.url }}" target="_blank" rel="noopener" class="jp-btn jp-btn-outline" style="width:100%; justify-content:center; font-size:0.85rem;">
+            🌐 Visit Website
+          </a>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Share Card -->
+      <div class="jp-card" style="padding:24px;">
+        <h4 style="font-size:1.05rem; font-weight:700; color:var(--text-primary); margin-bottom:14px;">
+          Share this Opportunity
+        </h4>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:16px;">Know someone perfect for this position? Share it with your network.</p>
+        
+        <div style="display:flex; gap:8px;">
+          <a href="https://twitter.com/intent/tweet?text={{ job.title|urlencode }}&url={{ request.build_absolute_uri|urlencode }}" target="_blank" rel="noopener"
+             class="jp-btn" style="flex:1; justify-content:center; background:var(--bg-primary); border:1px solid var(--border-color); font-size:0.82rem; padding:8px;">
+            𝕏 Post
+          </a>
+          <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ request.build_absolute_uri|urlencode }}" target="_blank" rel="noopener"
+             class="jp-btn" style="flex:1; justify-content:center; background:var(--bg-primary); border:1px solid var(--border-color); font-size:0.82rem; padding:8px;">
+            LinkedIn
+          </a>
+          <button onclick="navigator.clipboard.writeText(window.location.href); alert('Link copied to clipboard!');"
+                  class="jp-btn" style="flex:1; justify-content:center; background:var(--bg-primary); border:1px solid var(--border-color); font-size:0.82rem; padding:8px;">
+            🔗 Copy
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ── RELATED JOBS SECTION ──────────────────── -->
+  {% if page_obj %}
+  <div style="margin-top:60px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:28px;">
+      <div>
+        <div style="font-size:0.8rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--accent);">Similar Opportunities</div>
+        <h3 style="font-size:1.6rem; font-weight:800; color:var(--text-primary); margin:4px 0 0;">Related Jobs</h3>
+      </div>
+      <a href="{% url 'jobapp:job-list' %}" style="font-weight:600; color:var(--accent); font-size:0.9rem;">
+        View all &rarr;
+      </a>
+    </div>
+
+    <div class="row">
+      {% for rel in page_obj %}
+      {% if rel.id != job.id %}
+      <div class="col-12 col-md-6 col-lg-4" style="margin-bottom:20px;">
+        <a href="{% url 'jobapp:single-job' rel.id %}" style="text-decoration:none; display:block; height:100%;">
+          <div class="jp-card" style="height:100%; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                <div class="jp-job-logo" style="width:44px; height:44px; font-size:1rem;">
+                  {{ rel.company_name|slice:":2"|upper }}
+                </div>
+                <div style="flex:1; min-width:0;">
+                  <div style="font-weight:700; font-size:0.95rem; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    {{ rel.title }}
+                  </div>
+                  <div style="font-size:0.8rem; color:var(--text-secondary);">{{ rel.company_name }}</div>
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                <span class="jp-badge jp-badge-info" style="font-size:0.75rem;">{{ rel.get_job_type_display }}</span>
+                <span style="font-size:0.75rem; color:var(--text-muted);">📍 {{ rel.location }}</span>
+              </div>
+            </div>
+            <div style="padding-top:10px; border-top:1px solid var(--border-color); font-size:0.85rem; font-weight:700; color:var(--accent);">
+              {% if rel.salary %}{{ rel.salary }}{% else %}Competitive{% endif %}
+            </div>
+          </div>
+        </a>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+{% endblock content %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/sweet-alert.js' %}"></script>
+<script src="{% static 'js/sweet-alert-ajax.js' %}"></script>
+{% endblock %}

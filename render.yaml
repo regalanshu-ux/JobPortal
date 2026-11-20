@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: django-job-portal
+    env: docker
+    dockerfilePath: Dockerfile
+    plan: free
+    envVars:
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: "django-job-portal.onrender.com"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://django-job-portal.onrender.com"
+      - key: MONGODB_URI
+        sync: false

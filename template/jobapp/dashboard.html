@@ -1,0 +1,364 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load get_total_applicant %}
+
+{% block title %}Dashboard — JobPortal{% endblock %}
+
+{% block content %}
+
+<!-- ── PAGE BANNER ───────────────────────────── -->
+<div class="jp-page-banner">
+  <div class="container" style="position:relative; z-index:1;">
+    <div class="jp-breadcrumbs">
+      <a href="{% url 'jobapp:home' %}">Home</a>
+      <span>/</span>
+      <span>Dashboard</span>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-top:12px;">
+      <div>
+        <h1 style="margin:0;">Dashboard</h1>
+        <p style="margin-top:4px;">
+          Welcome back, <strong style="color:#fff;">{{ user.first_name|default:user.email }}</strong>!
+          <span class="jp-badge" style="background:rgba(255,255,255,0.2); color:#fff; margin-left:8px;">
+            {% if user.role == 'employer' %}🏢 Employer{% else %}👤 Job Seeker{% endif %}
+          </span>
+        </p>
+      </div>
+
+      {% if user.role == "employer" %}
+      <a href="{% url 'jobapp:create-job' %}" class="jp-btn jp-btn-primary"
+         style="background:#fff; color:var(--accent); font-weight:700; padding:12px 24px; box-shadow:0 8px 20px rgba(0,0,0,0.15);">
+        + Post a New Job
+      </a>
+      {% else %}
+      <a href="{% url 'jobapp:job-list' %}" class="jp-btn jp-btn-primary"
+         style="background:#fff; color:var(--accent); font-weight:700; padding:12px 24px; box-shadow:0 8px 20px rgba(0,0,0,0.15);">
+        Browse All Jobs &rarr;
+      </a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="container" style="margin-top:-32px; position:relative; z-index:2; padding-bottom:70px;">
+  {% include 'messages.html' %}
+
+  {% if user.role == "employer" %}
+  <!-- ════ EMPLOYER VIEW ════════════════════════ -->
+
+  <!-- Stats Grid -->
+  <div class="row" style="margin-bottom:24px;">
+    <div class="col-6 col-md-4 mb-3">
+      <div class="jp-card" style="padding:20px; text-align:center;">
+        <div style="font-size:2rem; font-weight:800; color:var(--accent);">{{ jobs|length }}</div>
+        <div style="font-size:0.85rem; color:var(--text-muted); font-weight:600; margin-top:4px;">Total Jobs Posted</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 mb-3">
+      <div class="jp-card" style="padding:20px; text-align:center;">
+        <div style="font-size:2rem; font-weight:800; color:var(--success);">
+          {% with active_cnt=0 %}
+            {% for j in jobs %}{% if j.is_published and not j.is_closed %}{% with active_cnt=active_cnt|add:1 %}{% endwith %}{% endif %}{% endfor %}
+            {{ jobs|length }}
+          {% endwith %}
+        </div>
+        <div style="font-size:0.85rem; color:var(--text-muted); font-weight:600; margin-top:4px;">Active Listings</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4 mb-3">
+      <div class="jp-card" style="padding:20px; text-align:center;">
+        <div style="font-size:2rem; font-weight:800; color:#d97706;">
+          {{ total_applicants|length|default:"0" }}
+        </div>
+        <div style="font-size:0.85rem; color:var(--text-muted); font-weight:600; margin-top:4px;">Total Applications Received</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Jobs Table Card -->
+  <div class="jp-card" style="padding:28px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
+      <div>
+        <h3 style="font-size:1.25rem; font-weight:800; color:var(--text-primary); margin:0;">
+          📋 Your Posted Jobs ({{ jobs|length }})
+        </h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin:4px 0 0;">Manage your listings, view applicants, and update status.</p>
+      </div>
+      <a href="{% url 'jobapp:create-job' %}" class="jp-btn jp-btn-primary" style="font-size:0.85rem; padding:8px 18px;">
+        + New Listing
+      </a>
+    </div>
+
+    {% if jobs %}
+    <div style="overflow-x:auto;">
+      <table class="jp-table">
+        <thead>
+          <tr>
+            <th>Job Title</th>
+            <th>Posted</th>
+            <th>Expires</th>
+            <th>Status</th>
+            <th>Applicants</th>
+            <th style="text-align:right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for job in jobs %}
+          <tr id="row_{{ job.id }}">
+            <td>
+              <a href="{% url 'jobapp:single-job' job.id %}" style="font-weight:700; color:var(--text-primary); text-decoration:none;">
+                {{ job.title }}
+              </a>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">📍 {{ job.location }}</div>
+            </td>
+            <td style="color:var(--text-secondary); font-size:0.85rem;">{{ job.timestamp|date:'M d, Y' }}</td>
+            <td style="color:var(--text-secondary); font-size:0.85rem;">{{ job.last_date|date:'M d, Y' }}</td>
+            <td>
+              {% if job.is_closed %}
+                <span class="jp-badge jp-badge-danger">Closed</span>
+              {% elif job.is_published %}
+                <span class="jp-badge jp-badge-success">Active</span>
+              {% else %}
+                <span class="jp-badge jp-badge-warning">Pending Review</span>
+              {% endif %}
+            </td>
+            <td>
+              {% get_total_applicant total_applicants job as is_applicant %}
+              {% if is_applicant %}
+              <a href="{% url 'jobapp:applicants' job.id %}" style="text-decoration:none;">
+                <span class="jp-badge jp-badge-info" style="font-weight:700; cursor:pointer;">
+                  👥 {% get_total_applicant total_applicants job %} Applied
+                </span>
+              </a>
+              {% else %}
+              <span style="font-size:0.8rem; color:var(--text-muted);">0 applied</span>
+              {% endif %}
+            </td>
+            <td style="text-align:right;">
+              <div style="display:inline-flex; gap:6px; align-items:center;">
+                <a href="{% url 'jobapp:edit-job' job.id %}" class="jp-btn"
+                   style="padding:6px 12px; font-size:0.8rem; background:var(--accent-light); color:var(--accent);">
+                  Edit
+                </a>
+
+                {% if job.is_published and not job.is_closed %}
+                <button onclick="call_sw_alert_func('{% url 'jobapp:complete' job.id %}','{{ job.id }}', 'Mark this position as filled/closed?')"
+                        class="jp-btn" style="padding:6px 12px; font-size:0.8rem; background:rgba(245,158,11,0.12); color:var(--warning);">
+                  Close
+                </button>
+                {% endif %}
+
+                <button onclick="call_sw_alert_func('{% url 'jobapp:delete' job.id %}','{{ job.id }}','Once deleted, this post cannot be recovered!')"
+                        class="jp-btn" style="padding:6px 12px; font-size:0.8rem; background:rgba(239,68,68,0.12); color:var(--danger);">
+                  Delete
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="text-align:center; padding:60px 0;">
+      <div style="font-size:3.5rem; margin-bottom:14px;">📝</div>
+      <h4 style="color:var(--text-primary); font-weight:700;">You haven't posted any jobs yet</h4>
+      <p style="color:var(--text-muted); max-width:400px; margin:8px auto 20px;">Get your open positions in front of thousands of qualified candidates today.</p>
+      <a href="{% url 'jobapp:create-job' %}" class="jp-btn jp-btn-primary" style="padding:12px 28px;">
+        + Post Your First Job
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+  {% elif user.role == "employee" %}
+  <!-- ════ EMPLOYEE VIEW ════════════════════════ -->
+
+  <!-- Stats Grid -->
+  <div class="row" style="margin-bottom:24px;">
+    <div class="col-6 col-md-6 mb-3">
+      <div class="jp-card" style="padding:22px; text-align:center;">
+        <div style="font-size:2rem; font-weight:800; color:var(--accent);">{{ appliedjobs|length }}</div>
+        <div style="font-size:0.85rem; color:var(--text-muted); font-weight:600; margin-top:4px;">Applications Submitted</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-6 mb-3">
+      <div class="jp-card" style="padding:22px; text-align:center;">
+        <div style="font-size:2rem; font-weight:800; color:var(--danger);">{{ savedjobs|length }}</div>
+        <div style="font-size:0.85rem; color:var(--text-muted); font-weight:600; margin-top:4px;">Saved / Bookmarked Jobs</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs Card -->
+  <div class="jp-card" style="padding:28px;">
+    
+    <!-- Tab Navigation -->
+    <div style="display:flex; gap:10px; border-bottom:1px solid var(--border-color); padding-bottom:16px; margin-bottom:24px;">
+      <button class="jp-btn jp-btn-primary jp-tab-btn" id="btn-tab-applied" onclick="switchDashboardTab('applied')"
+              style="padding:8px 20px; font-size:0.9rem; font-weight:700;">
+        📤 Applied Jobs ({{ appliedjobs|length }})
+      </button>
+      <button class="jp-btn jp-tab-btn" id="btn-tab-saved" onclick="switchDashboardTab('saved')"
+              style="padding:8px 20px; font-size:0.9rem; font-weight:600; background:var(--bg-primary); color:var(--text-secondary);">
+        ❤️ Bookmarked Jobs ({{ savedjobs|length }})
+      </button>
+    </div>
+
+    <!-- TAB 1: Applied Jobs -->
+    <div id="tab-applied">
+      {% if appliedjobs %}
+      <div style="overflow-x:auto;">
+        <table class="jp-table">
+          <thead>
+            <tr>
+              <th>Job Opportunity</th>
+              <th>Company</th>
+              <th>Applied Date</th>
+              <th>Application Status</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for app in appliedjobs %}
+            <tr id="row_{{ app.id }}">
+              <td>
+                <a href="{% url 'jobapp:single-job' app.job.id %}" style="font-weight:700; color:var(--text-primary); text-decoration:none;">
+                  {{ app.job.title }}
+                </a>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">📍 {{ app.job.location }}</div>
+              </td>
+              <td style="color:var(--text-secondary); font-size:0.85rem; font-weight:600;">
+                {{ app.job.company_name }}
+              </td>
+              <td style="color:var(--text-muted); font-size:0.85rem;">{{ app.timestamp|date:'M d, Y' }}</td>
+              <td>
+                {% if app.status == 'accepted' %}
+                <span class="jp-badge jp-badge-success">✅ Accepted</span>
+                {% elif app.status == 'rejected' %}
+                <span class="jp-badge jp-badge-danger">❌ Rejected</span>
+                {% else %}
+                <span class="jp-badge jp-badge-warning">⏳ Under Review</span>
+                {% endif %}
+              </td>
+              <td style="text-align:right;">
+                <a href="{% url 'jobapp:single-job' app.job.id %}" class="jp-btn jp-btn-outline" style="padding:6px 14px; font-size:0.8rem;">
+                  View Listing &rarr;
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div style="text-align:center; padding:50px 0;">
+        <div style="font-size:3.5rem; margin-bottom:12px;">🔍</div>
+        <h4 style="color:var(--text-primary); font-weight:700;">You haven't applied to any jobs yet</h4>
+        <p style="color:var(--text-muted); margin:6px auto 18px; max-width:380px;">Discover relevant job listings and apply in 1-click using your profile.</p>
+        <a href="{% url 'jobapp:job-list' %}" class="jp-btn jp-btn-primary" style="padding:12px 28px;">
+          Find Jobs Now &rarr;
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- TAB 2: Bookmarked / Saved Jobs -->
+    <div id="tab-saved" style="display:none;">
+      {% if savedjobs %}
+      <div style="overflow-x:auto;">
+        <table class="jp-table">
+          <thead>
+            <tr>
+              <th>Saved Job</th>
+              <th>Company</th>
+              <th>Saved Date</th>
+              <th>Deadline</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in savedjobs %}
+            <tr id="row_{{ item.id }}">
+              <td>
+                <a href="{% url 'jobapp:single-job' item.job.id %}" style="font-weight:700; color:var(--text-primary); text-decoration:none;">
+                  {{ item.job.title }}
+                </a>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">📍 {{ item.job.location }}</div>
+              </td>
+              <td style="color:var(--text-secondary); font-size:0.85rem; font-weight:600;">
+                {{ item.job.company_name }}
+              </td>
+              <td style="color:var(--text-muted); font-size:0.85rem;">{{ item.timestamp|date:'M d, Y' }}</td>
+              <td style="color:var(--danger); font-size:0.85rem; font-weight:600;">
+                {{ item.job.last_date|date:'M d, Y' }}
+              </td>
+              <td style="text-align:right;">
+                <div style="display:inline-flex; gap:6px;">
+                  <a href="{% url 'jobapp:single-job' item.job.id %}" class="jp-btn jp-btn-primary" style="padding:6px 14px; font-size:0.8rem;">
+                    Apply Now
+                  </a>
+                  <button onclick="call_sw_alert_func('{% url 'jobapp:delete-bookmark' item.id %}','{{ item.id }}','Remove this job from your saved list?')"
+                          class="jp-btn" style="padding:6px 12px; font-size:0.8rem; background:rgba(239,68,68,0.12); color:var(--danger);">
+                    Remove
+                  </button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div style="text-align:center; padding:50px 0;">
+        <div style="font-size:3.5rem; margin-bottom:12px;">🤍</div>
+        <h4 style="color:var(--text-primary); font-weight:700;">No saved jobs yet</h4>
+        <p style="color:var(--text-muted); margin:6px auto 18px; max-width:380px;">Bookmark interesting positions to review and apply to later.</p>
+        <a href="{% url 'jobapp:job-list' %}" class="jp-btn jp-btn-primary" style="padding:12px 28px;">
+          Explore Opportunities &rarr;
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  {% endif %}
+
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/sweet-alert.js' %}"></script>
+<script src="{% static 'js/sweet-alert-ajax.js' %}"></script>
+
+<script>
+  function switchDashboardTab(tab) {
+    const tabApplied = document.getElementById('tab-applied');
+    const tabSaved = document.getElementById('tab-saved');
+    const btnApplied = document.getElementById('btn-tab-applied');
+    const btnSaved = document.getElementById('btn-tab-saved');
+
+    if (tab === 'applied') {
+      tabApplied.style.display = 'block';
+      tabSaved.style.display = 'none';
+      btnApplied.className = 'jp-btn jp-btn-primary jp-tab-btn';
+      btnApplied.style.background = 'var(--accent)';
+      btnApplied.style.color = '#fff';
+      btnSaved.className = 'jp-btn jp-tab-btn';
+      btnSaved.style.background = 'var(--bg-primary)';
+      btnSaved.style.color = 'var(--text-secondary)';
+    } else {
+      tabApplied.style.display = 'none';
+      tabSaved.style.display = 'block';
+      btnSaved.className = 'jp-btn jp-btn-primary jp-tab-btn';
+      btnSaved.style.background = 'var(--accent)';
+      btnSaved.style.color = '#fff';
+      btnApplied.className = 'jp-btn jp-tab-btn';
+      btnApplied.style.background = 'var(--bg-primary)';
+      btnApplied.style.color = 'var(--text-secondary)';
+    }
+  }
+</script>
+{% endblock %}
