@@ -6,10 +6,7 @@ import os
 import django
 from datetime import date, timedelta
 
-# Set MongoDB connection string to point to Atlas database
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'job.settings')
-if not os.environ.get('MONGODB_URI'):
-    raise RuntimeError('Set MONGODB_URI before running this script.')
 
 django.setup()
 

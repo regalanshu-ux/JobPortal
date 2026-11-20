@@ -110,24 +110,15 @@ WSGI_APPLICATION = 'job.wsgi.application'
 
 
 
-if os.environ.get('MONGODB_URI'):
-    DATABASES = {
-        'default': {
-            'ENGINE': 'djongo',
-            'NAME': 'jobportal_db',
-            'ENFORCE_SCHEMA': False,
-            'CLIENT': {
-                'host': os.environ.get('MONGODB_URI')
-            }
-        }
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': os.environ.get(
+            'SQLITE_DB_PATH',
+            os.path.join(BASE_DIR, 'db.sqlite3'),
+        ),
     }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': os.path.join(BASE_DIR, 'db.sqlite3'),
-        }
-    }
+}
 #for debug toolbar
 INTERNAL_IPS = [
     # ...

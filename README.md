@@ -1,5 +1,5 @@
 # Job Portal
-Django Job Portal integrated with MongoDB Atlas and GitHub Actions CI/CD.
+Django Job Portal using SQLite and GitHub Actions CI/CD.
 
 ## Installation 
 
@@ -19,7 +19,9 @@ pip install -r requirements.txt
 ## Database
 
 ```
-Set the database from settings.py
+The app uses SQLite. Locally, the database is stored in db.sqlite3.
+On Render's free plan, the database is on ephemeral storage and may be
+reset after a restart or redeploy. Set SQLITE_DB_PATH to change its location.
 ```
 
 ## To migrate the database open terminal in project directory and type

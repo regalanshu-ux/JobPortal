@@ -13,5 +13,3 @@ services:
         value: "django-job-portal.onrender.com"
       - key: CSRF_TRUSTED_ORIGINS
         value: "https://django-job-portal.onrender.com"
-      - key: MONGODB_URI
-        sync: false
