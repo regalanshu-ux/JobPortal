@@ -124,7 +124,7 @@ class JobEditForm(forms.ModelForm):
         self.fields['location'].label = "Job Location :"
         self.fields['salary'].label = "Salary :"
         self.fields['description'].label = "Job Description :"
-        # self.fields['tags'].label = "Tags :"
+        self.fields['tags'].label = "Tags :"
         self.fields['last_date'].label = "Dead Line :"
         self.fields['company_name'].label = "Company Name :"
         self.fields['url'].label = "Website :"
@@ -145,11 +145,11 @@ class JobEditForm(forms.ModelForm):
                 'placeholder': '$800 - $1200',
             }
         )
-        # self.fields['tags'].widget.attrs.update(
-        #     {
-        #         'placeholder': 'Use comma separated. eg: Python, JavaScript ',
-        #     }
-        # )                        
+        self.fields['tags'].widget.attrs.update(
+            {
+                'placeholder': 'Use comma separated. eg: Python, JavaScript ',
+            }
+        )
         self.fields['last_date'].widget.attrs.update(
             {
                 'placeholder': 'YYYY-MM-DD ',
@@ -167,11 +167,6 @@ class JobEditForm(forms.ModelForm):
         )    
 
     
-        last_date = forms.CharField(widget=forms.TextInput(attrs={
-                    'placeholder': 'Service Name',
-                    'class' : 'datetimepicker1'
-                }))
-
     class Meta:
         model = Job
 
@@ -182,6 +177,7 @@ class JobEditForm(forms.ModelForm):
             "category",
             "salary",
             "description",
+            "tags",
             "last_date",
             "company_name",
             "company_description",

@@ -1,7 +1,7 @@
 from django.contrib import auth
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponseRedirect
+from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render, redirect , get_object_or_404
 from django.urls import reverse, reverse_lazy
 
@@ -66,7 +66,9 @@ def employee_edit_profile(request, id=id):
     Handle Employee Profile Update Functionality.
     If a new CV (PDF) is uploaded, automatically parse and populate profile fields.
     """
-    user = get_object_or_404(User, id=id)
+    user = get_object_or_404(User, id=id, role='employee')
+    if user.id != request.user.id:
+        raise Http404
     form = EmployeeProfileEditForm(request.POST or None, request.FILES or None, instance=user)
     if form.is_valid():
         user = form.save()

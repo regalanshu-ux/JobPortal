@@ -2,7 +2,7 @@
 {% load static %}
 {% block content %}
 
-<div style="background:linear-gradient(135deg,var(--accent),#7c3aed);padding:40px 0 80px;">
+<div style="background:linear-gradient(135deg,#244d37,var(--accent));padding:40px 0 80px;">
   <div class="container">
     <h1 style="color:#fff;font-size:1.8rem;font-weight:800;margin-bottom:4px;">
       👥 Applicants for "{{ job.title }}"
@@ -29,8 +29,7 @@
     {% endwith %}
     <div class="jp-card" style="flex:1;min-width:140px;text-align:center;padding:16px;">
       <div style="font-size:2rem;font-weight:800;color:#10b981;">
-        {% with cnt=0 %}{% for a in all_applicants %}{% if a.status == 'accepted' %}{% with cnt=cnt|add:1 %}{% endwith %}{% endif %}{% endfor %}
-        {{ all_applicants|length }}{% endwith %}
+        {{ accepted_count }}
       </div>
       <div style="font-size:0.8rem;color:var(--text-muted);">Accepted</div>
     </div>
@@ -47,7 +46,7 @@
       <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;">
 
         <!-- Avatar -->
-        <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:800;color:#fff;flex-shrink:0;">
+        <div style="width:56px;height:56px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:800;color:#fff;flex-shrink:0;">
           {{ applicant.user.first_name|slice:":1"|upper|default:applicant.user.email|slice:":1"|upper }}
         </div>
 
@@ -103,24 +102,30 @@
           </a>
 
           {% if applicant.status != 'accepted' %}
-          <a href="{% url 'jobapp:update-applicant-status' applicant.id 'accepted' %}"
-            style="background:#10b981;color:#fff;font-size:0.8rem;padding:6px 14px;border-radius:8px;text-decoration:none;font-weight:600;white-space:nowrap;">
-            ✅ Accept
-          </a>
+          <form method="post" action="{% url 'jobapp:update-applicant-status' applicant.id 'accepted' %}">
+            {% csrf_token %}
+            <button type="submit" style="background:#10b981;color:#fff;font-size:0.8rem;padding:6px 14px;border:0;border-radius:8px;font-weight:600;white-space:nowrap;">
+              ✅ Accept
+            </button>
+          </form>
           {% endif %}
 
           {% if applicant.status != 'rejected' %}
-          <a href="{% url 'jobapp:update-applicant-status' applicant.id 'rejected' %}"
-            style="background:#ef4444;color:#fff;font-size:0.8rem;padding:6px 14px;border-radius:8px;text-decoration:none;font-weight:600;white-space:nowrap;">
-            ❌ Reject
-          </a>
+          <form method="post" action="{% url 'jobapp:update-applicant-status' applicant.id 'rejected' %}">
+            {% csrf_token %}
+            <button type="submit" style="background:#ef4444;color:#fff;font-size:0.8rem;padding:6px 14px;border:0;border-radius:8px;font-weight:600;white-space:nowrap;">
+              ❌ Reject
+            </button>
+          </form>
           {% endif %}
 
           {% if applicant.status != 'pending' %}
-          <a href="{% url 'jobapp:update-applicant-status' applicant.id 'pending' %}"
-            style="background:var(--bg-secondary,#e5e7eb);color:var(--text-secondary);font-size:0.75rem;padding:5px 12px;border-radius:8px;text-decoration:none;white-space:nowrap;">
-            ↩ Reset
-          </a>
+          <form method="post" action="{% url 'jobapp:update-applicant-status' applicant.id 'pending' %}">
+            {% csrf_token %}
+            <button type="submit" style="background:var(--bg-secondary,#e5e7eb);color:var(--text-secondary);font-size:0.75rem;padding:5px 12px;border:0;border-radius:8px;white-space:nowrap;">
+              ↩ Reset
+            </button>
+          </form>
           {% endif %}
         </div>
       </div>

@@ -28,14 +28,14 @@
         {% for field in form %}
         {% for error in field.errors %}
         <div class="alert alert-danger alert-dismissable">
-          <a href="#" class="close" data-dismiss="alert" aria-label="close">&times;</a>
+          <button type="button" class="close" aria-label="Dismiss" onclick="this.parentElement.remove()">&times;</button>
           <strong>{{ error|escape }}</strong>
         </div>
         {% endfor %}
         {% endfor %}
         {% for error in form.non_field_errors %}
         <div class="alert alert-danger alert-dismissable">
-          <a href="#" class="close" data-dismiss="alert" aria-label="close">&times;</a>
+          <button type="button" class="close" aria-label="Dismiss" onclick="this.parentElement.remove()">&times;</button>
           <strong>{{ error|escape }}</strong>
         </div>
         {% endfor %}
@@ -73,6 +73,26 @@
                   {% if form.gender.value == 'F' %} checked {% endif %}>
                 <label class="form-check-label" for="gender_female">Female</label>
               </div>
+            </div>
+          </div>
+
+          <div class="row form-group">
+            <div class="col-md-12 mb-3">
+              <label class="text-black" for="{{ form.bio.id_for_label }}">About you</label>
+              {{ form.bio }}
+            </div>
+            <div class="col-md-12 mb-3">
+              <label class="text-black" for="{{ form.skills.id_for_label }}">Skills</label>
+              {{ form.skills }}
+              <small class="form-text text-muted">Separate skills with commas.</small>
+            </div>
+            <div class="col-md-12 mb-3">
+              <label class="text-black" for="{{ form.education.id_for_label }}">Education</label>
+              {{ form.education }}
+            </div>
+            <div class="col-md-12 mb-3">
+              <label class="text-black" for="{{ form.experience.id_for_label }}">Experience</label>
+              {{ form.experience }}
             </div>
           </div>
 

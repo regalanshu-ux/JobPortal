@@ -156,13 +156,33 @@ class EmployeeProfileEditForm(forms.ModelForm):
         super(EmployeeProfileEditForm, self).__init__(*args, **kwargs)
         self.fields['first_name'].widget.attrs.update({'placeholder': 'Enter First Name'})
         self.fields['last_name'].widget.attrs.update({'placeholder': 'Enter Last Name'})
+        self.fields['bio'].widget.attrs.update({'placeholder': 'Introduce yourself'})
+        self.fields['skills'].widget.attrs.update({'placeholder': 'Python, Django, React'})
+        self.fields['education'].widget.attrs.update({'placeholder': 'Degrees, schools, and graduation years'})
+        self.fields['experience'].widget.attrs.update({'placeholder': 'Relevant roles and responsibilities'})
+        for field_name in ('bio', 'skills', 'education', 'experience'):
+            self.fields[field_name].widget.attrs['class'] = 'form-control'
         self.fields['resume'].required = False
         self.fields['resume'].label = 'Upload CV (PDF only)'
         self.fields['resume'].widget.attrs.update({'accept': 'application/pdf'})
 
     class Meta:
         model = User
-        fields = ["first_name", "last_name", "gender", "resume"]
+        fields = [
+            "first_name",
+            "last_name",
+            "gender",
+            "bio",
+            "skills",
+            "education",
+            "experience",
+            "resume",
+        ]
+        widgets = {
+            "bio": forms.Textarea(attrs={"rows": 3}),
+            "education": forms.Textarea(attrs={"rows": 4}),
+            "experience": forms.Textarea(attrs={"rows": 4}),
+        }
 
     def clean_resume(self):
         resume = self.cleaned_data.get('resume')
@@ -172,3 +192,36 @@ class EmployeeProfileEditForm(forms.ModelForm):
             if resume.size > 5 * 1024 * 1024:  # 5 MB limit
                 raise forms.ValidationError('CV file size must be under 5 MB.')
         return resume
+
+
+class AdminUserEditForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = [
+            "first_name",
+            "last_name",
+            "gender",
+            "is_active",
+            "bio",
+            "skills",
+            "education",
+            "experience",
+        ]
+        widgets = {
+            "bio": forms.Textarea(attrs={"rows": 3}),
+            "education": forms.Textarea(attrs={"rows": 3}),
+            "experience": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["gender"].required = False
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", "jp-form-control")
+        self.fields["is_active"].widget.attrs.update({
+            "class": "",
+            "style": "width:16px;height:16px;accent-color:var(--accent);",
+        })
+        if self.instance.role != "employee":
+            for field_name in ("bio", "skills", "education", "experience"):
+                self.fields.pop(field_name)

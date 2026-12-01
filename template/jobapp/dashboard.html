@@ -56,19 +56,14 @@
     </div>
     <div class="col-6 col-md-4 mb-3">
       <div class="jp-card" style="padding:20px; text-align:center;">
-        <div style="font-size:2rem; font-weight:800; color:var(--success);">
-          {% with active_cnt=0 %}
-            {% for j in jobs %}{% if j.is_published and not j.is_closed %}{% with active_cnt=active_cnt|add:1 %}{% endwith %}{% endif %}{% endfor %}
-            {{ jobs|length }}
-          {% endwith %}
-        </div>
+        <div style="font-size:2rem; font-weight:800; color:var(--success);">{{ active_job_count }}</div>
         <div style="font-size:0.85rem; color:var(--text-muted); font-weight:600; margin-top:4px;">Active Listings</div>
       </div>
     </div>
     <div class="col-12 col-md-4 mb-3">
       <div class="jp-card" style="padding:20px; text-align:center;">
         <div style="font-size:2rem; font-weight:800; color:#d97706;">
-          {{ total_applicants|length|default:"0" }}
+          {{ total_application_count }}
         </div>
         <div style="font-size:0.85rem; color:var(--text-muted); font-weight:600; margin-top:4px;">Total Applications Received</div>
       </div>
@@ -142,16 +137,22 @@
                 </a>
 
                 {% if job.is_published and not job.is_closed %}
-                <button onclick="call_sw_alert_func('{% url 'jobapp:complete' job.id %}','{{ job.id }}', 'Mark this position as filled/closed?')"
-                        class="jp-btn" style="padding:6px 12px; font-size:0.8rem; background:rgba(245,158,11,0.12); color:var(--warning);">
-                  Close
-                </button>
+                <form method="post" action="{% url 'jobapp:complete' job.id %}"
+                      onsubmit="return confirm('Mark this position as filled/closed?')">
+                  {% csrf_token %}
+                  <button type="submit" class="jp-btn" style="padding:6px 12px; font-size:0.8rem; background:rgba(245,158,11,0.12); color:var(--warning);">
+                    Close
+                  </button>
+                </form>
                 {% endif %}
 
-                <button onclick="call_sw_alert_func('{% url 'jobapp:delete' job.id %}','{{ job.id }}','Once deleted, this post cannot be recovered!')"
-                        class="jp-btn" style="padding:6px 12px; font-size:0.8rem; background:rgba(239,68,68,0.12); color:var(--danger);">
-                  Delete
-                </button>
+                <form method="post" action="{% url 'jobapp:delete' job.id %}"
+                      onsubmit="return confirm('Once deleted, this post cannot be recovered. Continue?')">
+                  {% csrf_token %}
+                  <button type="submit" class="jp-btn" style="padding:6px 12px; font-size:0.8rem; background:rgba(239,68,68,0.12); color:var(--danger);">
+                    Delete
+                  </button>
+                </form>
               </div>
             </td>
           </tr>
@@ -298,10 +299,13 @@
                   <a href="{% url 'jobapp:single-job' item.job.id %}" class="jp-btn jp-btn-primary" style="padding:6px 14px; font-size:0.8rem;">
                     Apply Now
                   </a>
-                  <button onclick="call_sw_alert_func('{% url 'jobapp:delete-bookmark' item.id %}','{{ item.id }}','Remove this job from your saved list?')"
-                          class="jp-btn" style="padding:6px 12px; font-size:0.8rem; background:rgba(239,68,68,0.12); color:var(--danger);">
-                    Remove
-                  </button>
+                  <form method="post" action="{% url 'jobapp:delete-bookmark' item.id %}"
+                        onsubmit="return confirm('Remove this job from your saved list?')">
+                    {% csrf_token %}
+                    <button type="submit" class="jp-btn" style="padding:6px 12px; font-size:0.8rem; background:rgba(239,68,68,0.12); color:var(--danger);">
+                      Remove
+                    </button>
+                  </form>
                 </div>
               </td>
             </tr>
@@ -330,9 +334,6 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'js/sweet-alert.js' %}"></script>
-<script src="{% static 'js/sweet-alert-ajax.js' %}"></script>
-
 <script>
   function switchDashboardTab(tab) {
     const tabApplied = document.getElementById('tab-applied');

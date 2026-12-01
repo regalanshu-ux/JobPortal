@@ -6,20 +6,20 @@
     style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
     <h2 style="font-size:1.5rem; font-weight:800; margin:0;">💼 Jobs</h2>
     <form method="GET" style="display:flex; gap:8px; flex-wrap:wrap;">
-        <input type="text" name="q" value="{{ q }}" class="jp-form-control" placeholder="Search title or company..."
-            style="width:200px;">
+        <input type="search" name="q" value="{{ q }}" class="jp-form-control" placeholder="Search job, company or employer..."
+            style="width:240px;">
         <select name="status" class="jp-form-control" style="width:140px;" onchange="this.form.submit()">
             <option value="" {% if not status %}selected{% endif %}>All Jobs</option>
-            <option value="pending" {% if status=='pending' %}selected{% endif %}>Pending</option>
-            <option value="active" {% if status=='active' %}selected{% endif %}>Active</option>
-            <option value="closed" {% if status=='closed' %}selected{% endif %}>Closed</option>
+            <option value="pending" {% if status == 'pending' %}selected{% endif %}>Pending</option>
+            <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+            <option value="closed" {% if status == 'closed' %}selected{% endif %}>Closed</option>
         </select>
         <button type="submit" class="jp-btn jp-btn-primary">Filter</button>
         {% if q or status %}<a href="{% url 'admin_panel:jobs' %}" class="jp-btn jp-btn-outline">Clear</a>{% endif %}
     </form>
 </div>
 
-<div class="jp-card" style="padding:0; overflow:hidden;">
+<div class="jp-card jp-admin-table-wrap" style="padding:0;">
     <table class="jp-table">
         <thead>
             <tr>
@@ -36,7 +36,7 @@
         <tbody>
             {% for job in jobs %}
             <tr>
-                <td style="color:var(--text-muted);">{{ forloop.counter }}</td>
+                <td style="color:var(--text-muted);">{{ page_obj.start_index|add:forloop.counter0 }}</td>
                 <td><a href="{% url 'admin_panel:job_detail' job.id %}" style="font-weight:600;">{{ job.title }}</a>
                 </td>
                 <td style="color:var(--text-muted);">{{ job.company_name }}</td>
@@ -57,12 +57,18 @@
                     <a href="{% url 'admin_panel:job_detail' job.id %}" class="jp-btn"
                         style="padding:4px 9px; font-size:0.72rem; background:var(--accent-light); color:var(--accent);">View</a>
                     {% if not job.is_published %}
-                    <a href="{% url 'admin_panel:job_approve' job.id %}" class="jp-btn"
-                        style="padding:4px 9px; font-size:0.72rem; background:rgba(16,185,129,0.12); color:var(--success);">Approve</a>
+                    <form method="post" action="{% url 'admin_panel:job_approve' job.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="jp-btn"
+                            style="padding:4px 9px; font-size:0.72rem; background:rgba(16,185,129,0.12); color:var(--success);">Approve</button>
+                    </form>
                     {% endif %}
-                    <a href="{% url 'admin_panel:job_delete' job.id %}" class="jp-btn"
-                        style="padding:4px 9px; font-size:0.72rem; background:rgba(239,68,68,0.12); color:var(--danger);"
-                        onclick="return confirm('Delete this job?')">Delete</a>
+                    <form method="post" action="{% url 'admin_panel:job_delete' job.id %}"
+                        onsubmit="return confirm('Delete this job permanently?')">
+                        {% csrf_token %}
+                        <button type="submit" class="jp-btn"
+                            style="padding:4px 9px; font-size:0.72rem; background:rgba(239,68,68,0.12); color:var(--danger);">Delete</button>
+                    </form>
                 </td>
             </tr>
             {% empty %}
@@ -73,4 +79,5 @@
         </tbody>
     </table>
 </div>
+{% include 'admin_panel/pagination.html' %}
 {% endblock %}

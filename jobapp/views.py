@@ -9,6 +9,7 @@ from django.http import Http404, HttpResponseRedirect, JsonResponse
 from django.core.serializers import serialize
 from django.views.decorators.cache import cache_page
 from django.core.cache import cache
+from django.views.decorators.http import require_POST
 
 from account.models import User
 from jobapp.forms import *
@@ -119,6 +120,8 @@ def single_job_view(request, id):
     Provide the ability to view job details
     """
     job = get_object_or_404(Job, id=id)
+    if not job.is_published and request.user != job.user and not request.user.is_superuser:
+        raise Http404
     
     # Safe related jobs query for Djongo/MongoDB to avoid recursion/grouping compilation errors
     try:
@@ -175,15 +178,17 @@ def search_result_view(request):
 
     """
 
-    job_list = Job.objects.order_by('-timestamp')
+    job_list = Job.objects.filter(is_published=True, is_closed=False).order_by('-timestamp')
 
     # Keywords
     if 'job_title_or_company_name' in request.GET:
         job_title_or_company_name = request.GET['job_title_or_company_name']
 
         if job_title_or_company_name:
-            job_list = job_list.filter(title__icontains=job_title_or_company_name) | job_list.filter(
-                company_name__icontains=job_title_or_company_name)
+            job_list = job_list.filter(
+                Q(title__icontains=job_title_or_company_name)
+                | Q(company_name__icontains=job_title_or_company_name)
+            )
 
     # location
     if 'location' in request.GET:
@@ -212,39 +217,15 @@ def search_result_view(request):
 
 @login_required(login_url=reverse_lazy('account:login'))
 @user_is_employee
+@require_POST
 def apply_job_view(request, id):
-
-    form = JobApplyForm(request.POST or None)
-
-    user = get_object_or_404(User, id=request.user.id)
-    applicant = Applicant.objects.filter(user=user, job=id)
-
-    if not applicant:
-        if request.method == 'POST':
-
-            if form.is_valid():
-                instance = form.save(commit=False)
-                instance.user = user
-                instance.save()
-
-                messages.success(
-                    request, 'You have successfully applied for this job!')
-                return redirect(reverse("jobapp:single-job", kwargs={
-                    'id': id
-                }))
-
-        else:
-            return redirect(reverse("jobapp:single-job", kwargs={
-                'id': id
-            }))
-
-    else:
-
+    job = get_object_or_404(Job, id=id, is_published=True, is_closed=False)
+    if Applicant.objects.filter(user=request.user, job=job).exists():
         messages.error(request, 'You already applied for the Job!')
-
-        return redirect(reverse("jobapp:single-job", kwargs={
-            'id': id
-        }))
+    else:
+        Applicant.objects.create(user=request.user, job=job)
+        messages.success(request, 'You have successfully applied for this job!')
+    return redirect(reverse("jobapp:single-job", kwargs={'id': id}))
 
 
 @login_required(login_url=reverse_lazy('account:login'))
@@ -255,12 +236,16 @@ def dashboard_view(request):
     savedjobs = []
     appliedjobs = []
     total_applicants = {}
+    total_application_count = 0
+    active_job_count = 0
     if request.user.role == 'employer':
-
         jobs = Job.objects.filter(user=request.user.id)
         for job in jobs:
             count = Applicant.objects.filter(job=job.id).count()
             total_applicants[job.id] = count
+            total_application_count += count
+            if job.is_published and not job.is_closed:
+                active_job_count += 1
 
     if request.user.role == 'employee':
         savedjobs = BookmarkJob.objects.filter(user=request.user.id)
@@ -270,7 +255,9 @@ def dashboard_view(request):
         'jobs': jobs,
         'savedjobs': savedjobs,
         'appliedjobs':appliedjobs,
-        'total_applicants': total_applicants
+        'total_applicants': total_applicants,
+        'total_application_count': total_application_count,
+        'active_job_count': active_job_count,
     }
 
     return render(request, 'jobapp/dashboard.html', context)
@@ -278,6 +265,7 @@ def dashboard_view(request):
 
 @login_required(login_url=reverse_lazy('account:login'))
 @user_is_employer
+@require_POST
 def delete_job_view(request, id):
 
     job = get_object_or_404(Job, id=id, user=request.user.id)
@@ -292,16 +280,14 @@ def delete_job_view(request, id):
 
 @login_required(login_url=reverse_lazy('account:login'))
 @user_is_employer
+@require_POST
 def make_complete_job_view(request, id):
     job = get_object_or_404(Job, id=id, user=request.user.id)
 
     if job:
-        try:
-            job.is_closed = True
-            job.save()
-            messages.success(request, 'Your Job was marked closed!')
-        except:
-            messages.success(request, 'Something went wrong !')
+        job.is_closed = True
+        job.save(update_fields=['is_closed'])
+        messages.success(request, 'Your Job was marked closed!')
             
     return redirect('jobapp:dashboard')
 
@@ -316,6 +302,7 @@ def all_applicants_view(request, id):
 
     context = {
         'all_applicants': all_applicants,
+        'accepted_count': all_applicants.filter(status='accepted').count(),
         'job': job,
     }
     return render(request, 'jobapp/all-applicants.html', context)
@@ -323,6 +310,7 @@ def all_applicants_view(request, id):
 
 @login_required(login_url=reverse_lazy('account:login'))
 @user_is_employer
+@require_POST
 def update_applicant_status_view(request, applicant_id, new_status):
     """Allow employer to accept or reject an applicant."""
     if new_status not in ('accepted', 'rejected', 'pending'):
@@ -341,6 +329,7 @@ def update_applicant_status_view(request, applicant_id, new_status):
 
 @login_required(login_url=reverse_lazy('account:login'))
 @user_is_employee
+@require_POST
 def delete_bookmark_view(request, id):
 
     job = get_object_or_404(BookmarkJob, id=id, user=request.user.id)
@@ -357,7 +346,12 @@ def delete_bookmark_view(request, id):
 @user_is_employer
 def applicant_details_view(request, id):
 
-    applicant = get_object_or_404(User, id=id)
+    applicant = get_object_or_404(
+        User,
+        id=id,
+        role='employee',
+        applicant__job__user=request.user,
+    )
 
     # Prepare skills as a list
     skills_list = []
@@ -379,38 +373,15 @@ def applicant_details_view(request, id):
 
 @login_required(login_url=reverse_lazy('account:login'))
 @user_is_employee
+@require_POST
 def job_bookmark_view(request, id):
-
-    form = JobBookmarkForm(request.POST or None)
-
-    user = get_object_or_404(User, id=request.user.id)
-    applicant = BookmarkJob.objects.filter(user=request.user.id, job=id)
-
-    if not applicant:
-        if request.method == 'POST':
-
-            if form.is_valid():
-                instance = form.save(commit=False)
-                instance.user = user
-                instance.save()
-
-                messages.success(
-                    request, 'You have successfully save this job!')
-                return redirect(reverse("jobapp:single-job", kwargs={
-                    'id': id
-                }))
-
-        else:
-            return redirect(reverse("jobapp:single-job", kwargs={
-                'id': id
-            }))
-
+    job = get_object_or_404(Job, id=id, is_published=True, is_closed=False)
+    _, created = BookmarkJob.objects.get_or_create(user=request.user, job=job)
+    if created:
+        messages.success(request, 'You have successfully saved this job!')
     else:
         messages.error(request, 'You already saved this Job!')
-
-        return redirect(reverse("jobapp:single-job", kwargs={
-            'id': id
-        }))
+    return redirect(reverse("jobapp:single-job", kwargs={'id': id}))
 
 
 @login_required(login_url=reverse_lazy('account:login'))
@@ -427,8 +398,7 @@ def job_edit_view(request, id=id):
     if form.is_valid():
         instance = form.save(commit=False)
         instance.save()
-        # for save tags
-        # form.save_m2m()
+        form.save_m2m()
         messages.success(request, 'Your Job Post Was Successfully Updated!')
         return redirect(reverse("jobapp:single-job", kwargs={
             'id': instance.id

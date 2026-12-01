@@ -1,13 +1,20 @@
+from functools import wraps
+
+from django.core.paginator import Paginator
+from django.db.models import Count, Q
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.db.models import Q
+from django.views.decorators.http import require_POST
+
+from account.forms import AdminUserEditForm
 from account.models import User
 from jobapp.models import Job, Applicant
 
 
 def superuser_required(view_func):
     """Decorator: only superusers can access these views."""
+    @wraps(view_func)
     @login_required(login_url='/login/')
     def wrapper(request, *args, **kwargs):
         if not request.user.is_superuser:
@@ -19,13 +26,14 @@ def superuser_required(view_func):
 
 @superuser_required
 def admin_dashboard(request):
-    total_employees = User.objects.filter(role='employee', is_superuser__in=[False]).count()
-    total_employers = User.objects.filter(role='employer', is_superuser__in=[False]).count()
+    total_employees = User.objects.filter(role='employee', is_superuser=False).count()
+    total_employers = User.objects.filter(role='employer', is_superuser=False).count()
     total_jobs = Job.objects.count()
     total_applications = Applicant.objects.count()
-    pending_jobs = Job.objects.filter(is_published__in=[False]).count()
-    recent_employees = User.objects.filter(role='employee', is_superuser__in=[False]).order_by('-date_joined')[:5]
-    recent_employers = User.objects.filter(role='employer', is_superuser__in=[False]).order_by('-date_joined')[:5]
+    active_jobs = Job.objects.filter(is_published=True, is_closed=False).count()
+    pending_jobs = Job.objects.filter(is_published=False).count()
+    recent_employees = User.objects.filter(role='employee', is_superuser=False).order_by('-date_joined')[:5]
+    recent_employers = User.objects.filter(role='employer', is_superuser=False).order_by('-date_joined')[:5]
     recent_jobs = Job.objects.order_by('-timestamp')[:5]
 
     context = {
@@ -33,6 +41,7 @@ def admin_dashboard(request):
         'total_employers': total_employers,
         'total_jobs': total_jobs,
         'total_applications': total_applications,
+        'active_jobs': active_jobs,
         'pending_jobs': pending_jobs,
         'recent_employees': recent_employees,
         'recent_employers': recent_employers,
@@ -44,24 +53,37 @@ def admin_dashboard(request):
 @superuser_required
 def admin_employees(request):
     q = request.GET.get('q', '')
-    employees = User.objects.filter(role='employee', is_superuser__in=[False]).order_by('-date_joined')
+    employees = User.objects.filter(role='employee', is_superuser=False).order_by('-date_joined')
     if q:
         employees = employees.filter(
-            Q(email__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q)
+            Q(email__icontains=q)
+            | Q(first_name__icontains=q)
+            | Q(last_name__icontains=q)
+            | Q(skills__icontains=q)
+            | Q(education__icontains=q)
+            | Q(experience__icontains=q)
         )
-    context = {'employees': employees, 'q': q}
+    page_obj = Paginator(employees, 20).get_page(request.GET.get('page'))
+    context = {'employees': page_obj.object_list, 'page_obj': page_obj, 'q': q}
     return render(request, 'admin_panel/employees.html', context)
 
 
 @superuser_required
 def admin_employers(request):
     q = request.GET.get('q', '')
-    employers = User.objects.filter(role='employer', is_superuser__in=[False]).order_by('-date_joined')
+    employers = User.objects.filter(role='employer', is_superuser=False).annotate(
+        jobs_count=Count('User', distinct=True)
+    ).order_by('-date_joined')
     if q:
         employers = employers.filter(
-            Q(email__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q)
+            Q(email__icontains=q)
+            | Q(first_name__icontains=q)
+            | Q(last_name__icontains=q)
+            | Q(User__title__icontains=q)
+            | Q(User__company_name__icontains=q)
         )
-    context = {'employers': employers, 'q': q}
+    page_obj = Paginator(employers, 20).get_page(request.GET.get('page'))
+    context = {'employers': page_obj.object_list, 'page_obj': page_obj, 'q': q}
     return render(request, 'admin_panel/employers.html', context)
 
 
@@ -71,14 +93,19 @@ def admin_jobs(request):
     status = request.GET.get('status', '')
     jobs = Job.objects.select_related('user', 'category').order_by('-timestamp')
     if q:
-        jobs = jobs.filter(Q(title__icontains=q) | Q(company_name__icontains=q))
+        jobs = jobs.filter(
+            Q(title__icontains=q)
+            | Q(company_name__icontains=q)
+            | Q(user__email__icontains=q)
+        )
     if status == 'pending':
         jobs = jobs.filter(is_published__in=[False])
     elif status == 'active':
         jobs = jobs.filter(is_published__in=[True], is_closed__in=[False])
     elif status == 'closed':
         jobs = jobs.filter(is_closed__in=[True])
-    context = {'jobs': jobs, 'q': q, 'status': status}
+    page_obj = Paginator(jobs, 20).get_page(request.GET.get('page'))
+    context = {'jobs': page_obj.object_list, 'page_obj': page_obj, 'q': q, 'status': status}
     return render(request, 'admin_panel/jobs.html', context)
 
 
@@ -88,9 +115,11 @@ def admin_user_detail(request, user_id):
     applications = []
     posted_jobs = []
     if user.role == 'employee':
-        applications = Applicant.objects.filter(user=user).select_related('job')
+        applications = Applicant.objects.filter(user=user).select_related('job').order_by('-timestamp')
     elif user.role == 'employer':
-        posted_jobs = Job.objects.filter(user=user).order_by('-timestamp')
+        posted_jobs = Job.objects.filter(user=user).annotate(
+            applicant_count=Count('applicant')
+        ).order_by('-timestamp')
     context = {
         'profile_user': user,
         'applications': applications,
@@ -102,29 +131,23 @@ def admin_user_detail(request, user_id):
 @superuser_required
 def admin_user_edit(request, user_id):
     user = get_object_or_404(User, id=user_id, is_superuser__in=[False])
-    if request.method == 'POST':
-        user.first_name = request.POST.get('first_name', user.first_name)
-        user.last_name = request.POST.get('last_name', user.last_name)
-        user.is_active = request.POST.get('is_active') == 'on'
-        user.gender = request.POST.get('gender', user.gender)
-        user.bio = request.POST.get('bio', user.bio)
-        user.skills = request.POST.get('skills', user.skills)
-        user.education = request.POST.get('education', user.education)
-        user.experience = request.POST.get('experience', user.experience)
-        user.save()
+    form = AdminUserEditForm(request.POST or None, instance=user)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
         messages.success(request, f'{user.email} updated successfully.')
         return redirect('admin_panel:user_detail', user_id=user.id)
-    return render(request, 'admin_panel/user_edit.html', {'profile_user': user})
+    return render(request, 'admin_panel/user_edit.html', {'profile_user': user, 'form': form})
 
 
 @superuser_required
+@require_POST
 def admin_toggle_user(request, user_id):
     user = get_object_or_404(User, id=user_id, is_superuser__in=[False])
     user.is_active = not user.is_active
     user.save()
     status = 'activated' if user.is_active else 'deactivated'
     messages.success(request, f'{user.email} {status}.')
-    return redirect(request.META.get('HTTP_REFERER', 'admin_panel:dashboard'))
+    return redirect('admin_panel:user_detail', user_id=user.id)
 
 
 @superuser_required
@@ -136,6 +159,7 @@ def admin_job_detail(request, job_id):
 
 
 @superuser_required
+@require_POST
 def admin_job_approve(request, job_id):
     job = get_object_or_404(Job, id=job_id)
     job.is_published = True
@@ -145,6 +169,7 @@ def admin_job_approve(request, job_id):
 
 
 @superuser_required
+@require_POST
 def admin_job_delete(request, job_id):
     job = get_object_or_404(Job, id=job_id)
     title = job.title

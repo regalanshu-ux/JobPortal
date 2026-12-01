@@ -5,7 +5,7 @@
 <div
     style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
     <div>
-        <a href="javascript:history.back()" style="color:var(--text-muted); font-size:0.85rem;">← Back</a>
+        <a href="{% if profile_user.role == 'employee' %}{% url 'admin_panel:employees' %}{% else %}{% url 'admin_panel:employers' %}{% endif %}" style="color:var(--text-muted); font-size:0.85rem;">← Back to list</a>
         <h2 style="font-size:1.4rem; font-weight:800; margin:4px 0 0;">
             {% if profile_user.role == 'employee' %}👤{% else %}🏢{% endif %}
             {{ profile_user.get_full_name|default:profile_user.email }}
@@ -13,10 +13,13 @@
     </div>
     <div style="display:flex; gap:8px;">
         <a href="{% url 'admin_panel:user_edit' profile_user.id %}" class="jp-btn jp-btn-primary">✏️ Edit</a>
-        <a href="{% url 'admin_panel:toggle_user' profile_user.id %}" class="jp-btn"
-            style="background:{% if profile_user.is_active %}rgba(239,68,68,0.12){% else %}rgba(16,185,129,0.12){% endif %}; color:{% if profile_user.is_active %}var(--danger){% else %}var(--success){% endif %};">
-            {% if profile_user.is_active %}🚫 Deactivate{% else %}✅ Activate{% endif %}
-        </a>
+        <form method="post" action="{% url 'admin_panel:toggle_user' profile_user.id %}">
+            {% csrf_token %}
+            <button type="submit" class="jp-btn"
+                style="background:{% if profile_user.is_active %}rgba(239,68,68,0.12){% else %}rgba(16,185,129,0.12){% endif %}; color:{% if profile_user.is_active %}var(--danger){% else %}var(--success){% endif %};">
+                {% if profile_user.is_active %}🚫 Deactivate{% else %}✅ Activate{% endif %}
+            </button>
+        </form>
     </div>
 </div>
 
@@ -25,7 +28,7 @@
     <div class="col-md-4" style="padding:6px; margin-bottom:12px;">
         <div class="jp-card" style="text-align:center;">
             <div
-                style="width:72px; height:72px; border-radius:50%; background:linear-gradient(135deg,var(--accent),#a78bfa); display:flex; align-items:center; justify-content:center; font-size:1.8rem; font-weight:800; color:#fff; margin:0 auto 16px;">
+                style="width:72px; height:72px; border-radius:50%; background:var(--accent); display:flex; align-items:center; justify-content:center; font-size:1.8rem; font-weight:800; color:#fff; margin:0 auto 16px;">
                 {{ profile_user.first_name|slice:":1"|upper|default:"?" }}
             </div>
             <h4 style="font-weight:700; margin-bottom:4px;">{{ profile_user.get_full_name|default:"—" }}</h4>
@@ -41,7 +44,8 @@
 
             <div class="jp-divider"></div>
             <div style="text-align:left;">
-                <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;"><strong>Gender:</strong> {{ profile_user.get_gender_display }}</p>
+                {% if profile_user.gender %}<p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;"><strong>Gender:</strong> {{ profile_user.get_gender_display }}</p>{% endif %}
+                {% if profile_user.role == 'employer' and profile_user.last_name %}<p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;"><strong>Address:</strong> {{ profile_user.last_name }}</p>{% endif %}
                 <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;"><strong>Joined:</strong> {{ profile_user.date_joined|date:"d M Y" }}</p>
                 <p style="font-size:0.8rem; color:var(--text-muted);">
                     <strong>Last Login:</strong> {{ profile_user.last_login|date:"d M Y H:i"|default:"Never" }}
@@ -62,8 +66,40 @@
             {% if profile_user.experience %}<p style="font-size:0.85rem; color:var(--text-secondary);">
                 <strong>Experience:</strong> {{ profile_user.experience }}</p>{% endif %}
             {% if profile_user.resume %}<p style="margin-top:8px;"><a href="{{ profile_user.resume.url }}"
-                    class="jp-btn jp-btn-outline" style="font-size:0.8rem; padding:5px 12px;">📄 Resume</a></p>{% endif
-            %}
+                    class="jp-btn jp-btn-outline" style="font-size:0.8rem; padding:5px 12px;">📄 Resume</a></p>{% endif %}
+            {% if profile_user.cv_projects %}
+            <h6 style="font-weight:700;margin:16px 0 8px;">Projects</h6>
+            {% for project in profile_user.cv_projects %}
+            <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:8px;">
+                <strong>{{ project.title }}</strong>{% if project.description %}<br>{{ project.description }}{% endif %}
+                {% if project.tech %}<br><span style="color:var(--accent);">{{ project.tech }}</span>{% endif %}
+            </p>
+            {% endfor %}
+            {% endif %}
+            {% if profile_user.cv_certificates %}
+            <h6 style="font-weight:700;margin:16px 0 8px;">Certificates</h6>
+            <ul>{% for certificate in profile_user.cv_certificates %}<li>{{ certificate }}</li>{% endfor %}</ul>
+            {% endif %}
+            {% if profile_user.cv_training %}
+            <h6 style="font-weight:700;margin:16px 0 8px;">Training</h6>
+            <ul>{% for course in profile_user.cv_training %}<li>{{ course }}</li>{% endfor %}</ul>
+            {% endif %}
+            {% if profile_user.cv_achievements %}
+            <h6 style="font-weight:700;margin:16px 0 8px;">Achievements</h6>
+            <ul>{% for achievement in profile_user.cv_achievements %}<li>{{ achievement }}</li>{% endfor %}</ul>
+            {% endif %}
+            {% if profile_user.cv_links %}
+            <h6 style="font-weight:700;margin:16px 0 8px;">Links</h6>
+            <ul>
+                {% for label, value in profile_user.cv_links.items %}
+                <li>
+                    {% if label == 'linkedin' or label == 'github' %}
+                    <a href="{{ value }}" target="_blank" rel="noopener">{{ label|capfirst }}</a>
+                    {% else %}{{ label|capfirst }}: {{ value }}{% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
         </div>
         {% endif %}
     </div>
@@ -107,6 +143,7 @@
                         <th>#</th>
                         <th>Title</th>
                         <th>Type</th>
+                        <th>Applications</th>
                         <th>Posted</th>
                         <th>Status</th>
                     </tr>
@@ -121,6 +158,7 @@
                             {% elif job.job_type == '2' %}<span class="jp-badge jp-badge-danger">Part Time</span>
                             {% else %}<span class="jp-badge jp-badge-info">Internship</span>{% endif %}
                         </td>
+                        <td>{{ job.applicant_count }}</td>
                         <td style="color:var(--text-muted); font-size:0.8rem;">{{ job.timestamp|date:"d M Y" }}</td>
                         <td>
                             {% if not job.is_published %}<span class="jp-badge"
@@ -131,7 +169,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="5" style="color:var(--text-muted); padding:20px;">No jobs posted yet.</td>
+                        <td colspan="6" style="color:var(--text-muted); padding:20px;">No jobs posted yet.</td>
                     </tr>
                     {% endfor %}
                 </tbody>

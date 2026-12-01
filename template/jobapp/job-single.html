@@ -54,7 +54,7 @@
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         
         <!-- Save Job Button -->
-        {% if user.is_authenticated and user.role == 'employee' %}
+        {% if user.is_authenticated and user.role == 'employee' and job.is_published and not job.is_closed %}
           {% is_job_already_saved job request.user as is_saved %}
           {% if is_saved %}
             <span class="jp-btn" style="background:rgba(239, 68, 68, 0.1); color:var(--danger); border:1px solid rgba(239,68,68,0.2); font-weight:600;">
@@ -92,10 +92,13 @@
           <a href="{% url 'jobapp:edit-job' job.id %}" class="jp-btn jp-btn-outline" style="padding:10px 20px;">
             ✏️ Edit Job
           </a>
-          <button onclick="call_sw_alert_func('{% url 'jobapp:delete' job.id %}','{{ job.id }}','Once deleted, this post cannot be recovered!')"
-                  class="jp-btn" style="background:rgba(239, 68, 68, 0.12); color:var(--danger); border:1px solid rgba(239, 68, 68, 0.25);">
-            🗑️ Delete
-          </button>
+          <form method="post" action="{% url 'jobapp:delete' job.id %}"
+                onsubmit="return confirm('Once deleted, this post cannot be recovered. Continue?')">
+            {% csrf_token %}
+            <button type="submit" class="jp-btn" style="background:rgba(239, 68, 68, 0.12); color:var(--danger); border:1px solid rgba(239,68,68,0.25);">
+              🗑️ Delete
+            </button>
+          </form>
 
         {% elif not user.is_authenticated %}
           <a href="{% url 'account:login' %}?next={% url 'jobapp:single-job' job.id %}" class="jp-btn jp-btn-primary" style="padding:12px 28px; font-size:0.95rem; font-weight:700;">
@@ -177,13 +180,13 @@
       {% endif %}
 
       <!-- Bottom Quick Apply Bar -->
-      <div class="jp-card" style="padding:24px; background:linear-gradient(135deg, rgba(79, 70, 229, 0.08), rgba(124, 58, 237, 0.08)); border-color:rgba(79, 70, 229, 0.25); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+      <div class="jp-card" style="padding:24px; background:var(--accent-light); border-color:var(--border-color); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
         <div>
           <h4 style="font-size:1.1rem; font-weight:800; color:var(--text-primary); margin:0;">Interested in this role?</h4>
           <p style="font-size:0.85rem; color:var(--text-secondary); margin:4px 0 0;">Applications close on {{ job.last_date|date:"F d, Y" }}.</p>
         </div>
 
-        {% if user.is_authenticated and user.role == 'employee' %}
+        {% if user.is_authenticated and user.role == 'employee' and job.is_published and not job.is_closed %}
           {% if is_applied %}
             <span class="jp-badge jp-badge-success" style="padding:10px 20px;">✓ Applied</span>
           {% else %}
@@ -275,7 +278,7 @@
              class="jp-btn" style="flex:1; justify-content:center; background:var(--bg-primary); border:1px solid var(--border-color); font-size:0.82rem; padding:8px;">
             LinkedIn
           </a>
-          <button onclick="navigator.clipboard.writeText(window.location.href); alert('Link copied to clipboard!');"
+          <button type="button" onclick="copyJobLink(this)"
                   class="jp-btn" style="flex:1; justify-content:center; background:var(--bg-primary); border:1px solid var(--border-color); font-size:0.82rem; padding:8px;">
             🔗 Copy
           </button>
@@ -339,6 +342,14 @@
 {% endblock content %}
 
 {% block extra_scripts %}
-<script src="{% static 'js/sweet-alert.js' %}"></script>
-<script src="{% static 'js/sweet-alert-ajax.js' %}"></script>
+<script>
+  async function copyJobLink(button) {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      button.textContent = 'Copied!';
+    } catch (error) {
+      window.prompt('Copy this job link:', window.location.href);
+    }
+  }
+</script>
 {% endblock %}

@@ -8,25 +8,25 @@
 /* ─── CSS Variables ─────────────────────────── */
 :root {
     /* Light (Day) Mode */
-    --bg-primary: #f0f4ff;
-    --bg-secondary: #ffffff;
+    --bg-primary: #f4f6f3;
+    --bg-secondary: #edf1ed;
     --bg-card: #ffffff;
-    --bg-navbar: rgba(255, 255, 255, 0.9);
-    --bg-footer: #1a1f36;
-    --text-primary: #1a1f36;
-    --text-secondary: #5a6480;
-    --text-muted: #8c93ab;
-    --border-color: #e2e8f8;
-    --accent: #4f46e5;
-    --accent-hover: #4338ca;
-    --accent-light: #eef2ff;
-    --success: #10b981;
-    --danger: #ef4444;
-    --warning: #f59e0b;
-    --info: #3b82f6;
-    --shadow-sm: 0 1px 4px rgba(79, 70, 229, 0.08);
-    --shadow-md: 0 4px 20px rgba(79, 70, 229, 0.12);
-    --shadow-lg: 0 10px 40px rgba(79, 70, 229, 0.18);
+    --bg-navbar: rgba(255, 255, 255, 0.94);
+    --bg-footer: #18221b;
+    --text-primary: #202a23;
+    --text-secondary: #56635a;
+    --text-muted: #77847a;
+    --border-color: #dfe6df;
+    --accent: #286344;
+    --accent-hover: #1d4f35;
+    --accent-light: #e8f1eb;
+    --success: #28734e;
+    --danger: #c2413b;
+    --warning: #a16207;
+    --info: #5f6c63;
+    --shadow-sm: 0 1px 4px rgba(24, 34, 27, 0.06);
+    --shadow-md: 0 4px 20px rgba(24, 34, 27, 0.09);
+    --shadow-lg: 0 10px 40px rgba(24, 34, 27, 0.12);
     --card-radius: 16px;
     --navbar-height: 70px;
     --transition: 0.25s cubic-bezier(.4, 0, .2, 1);
@@ -34,22 +34,22 @@
 
 [data-theme="dark"] {
     /* Dark (Night) Mode */
-    --bg-primary: #0f1117;
-    --bg-secondary: #161b2e;
-    --bg-card: #1e2540;
-    --bg-navbar: rgba(15, 17, 23, 0.95);
-    --bg-footer: #0a0d18;
-    --text-primary: #e8eaf6;
-    --text-secondary: #9fa8da;
-    --text-muted: #5c6bc0;
-    --border-color: #2a3060;
-    --accent: #7c72ff;
-    --accent-hover: #6c62ef;
-    --accent-light: #1e2050;
-    --success: #34d399;
-    --danger: #f87171;
-    --warning: #fbbf24;
-    --info: #60a5fa;
+    --bg-primary: #111713;
+    --bg-secondary: #171f19;
+    --bg-card: #1d271f;
+    --bg-navbar: rgba(17, 23, 19, 0.96);
+    --bg-footer: #0c110d;
+    --text-primary: #edf2ee;
+    --text-secondary: #c1ccc3;
+    --text-muted: #93a096;
+    --border-color: #303d33;
+    --accent: #80b894;
+    --accent-hover: #9bcbaa;
+    --accent-light: #25382c;
+    --success: #7dbb93;
+    --danger: #f08078;
+    --warning: #e7b45e;
+    --info: #aab6ad;
     --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.4);
     --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.5);
     --shadow-lg: 0 10px 40px rgba(0, 0, 0, 0.6);
@@ -125,10 +125,7 @@ a:hover {
 .jp-logo {
     font-size: 1.5rem;
     font-weight: 800;
-    background: linear-gradient(135deg, var(--accent), #a78bfa);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: var(--accent);
     letter-spacing: -0.5px;
 }
 
@@ -220,14 +217,14 @@ a:hover {
 .jp-btn-primary {
     background: var(--accent);
     color: #fff;
-    box-shadow: 0 2px 12px rgba(99, 102, 241, 0.35);
+    box-shadow: 0 2px 12px rgba(24, 34, 27, 0.14);
 }
 
 .jp-btn-primary:hover {
     background: var(--accent-hover);
     color: #fff;
     transform: translateY(-1px);
-    box-shadow: 0 4px 18px rgba(99, 102, 241, 0.45);
+    box-shadow: 0 4px 18px rgba(24, 34, 27, 0.2);
 }
 
 .jp-btn-outline {
@@ -278,7 +275,7 @@ a:hover {
 
 /* ─── Hero Section ──────────────────────────── */
 .jp-hero {
-    background: linear-gradient(135deg, var(--accent) 0%, #7c3aed 50%, #a78bfa 100%);
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
     padding: 80px 0 100px;
     position: relative;
     overflow: hidden;
@@ -349,7 +346,7 @@ a:hover {
 .jp-search-box select:focus {
     outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    box-shadow: 0 0 0 3px rgba(40, 99, 68, 0.16);
 }
 
 .jp-search-box input::placeholder {
@@ -377,7 +374,7 @@ a:hover {
 
 /* ─── Stats Bar ─────────────────────────────── */
 .jp-stats {
-    background: linear-gradient(135deg, #312e81, #4c1d95);
+    background: linear-gradient(135deg, #244d37, #286344);
     padding: 40px 0;
 }
 
@@ -422,7 +419,7 @@ a:hover {
 .jp-accent-line {
     width: 50px;
     height: 4px;
-    background: linear-gradient(90deg, var(--accent), #a78bfa);
+    background: linear-gradient(90deg, var(--accent), var(--accent-hover));
     border-radius: 2px;
     margin: 12px 0 0;
 }
@@ -450,7 +447,7 @@ a:hover {
     top: 0;
     bottom: 0;
     width: 4px;
-    background: linear-gradient(180deg, var(--accent), #a78bfa);
+    background: linear-gradient(180deg, var(--accent), var(--accent-hover));
     border-radius: 4px 0 0 4px;
     opacity: 0;
     transition: opacity var(--transition);
@@ -585,7 +582,7 @@ a:hover {
 .jp-form-control:focus {
     outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    box-shadow: 0 0 0 3px rgba(40, 99, 68, 0.16);
 }
 
 .jp-form-control::placeholder {
@@ -628,7 +625,7 @@ a:hover {
 
 /* ─── Dashboard ─────────────────────────────── */
 .jp-dashboard-stat {
-    background: linear-gradient(135deg, var(--accent), #a78bfa);
+    background: linear-gradient(135deg, var(--accent), var(--accent-hover));
     color: #fff;
     border-radius: var(--card-radius);
     padding: 24px;
@@ -804,7 +801,7 @@ a:hover {
 .jp-footer-logo {
     font-size: 1.5rem;
     font-weight: 800;
-    background: linear-gradient(135deg, #818cf8, #a78bfa);
+    background: linear-gradient(135deg, var(--accent), var(--accent-hover));
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -845,7 +842,7 @@ a:hover {
 
 /* ─── CTA Section ───────────────────────────── */
 .jp-cta {
-    background: linear-gradient(135deg, var(--accent), #7c3aed);
+    background: linear-gradient(135deg, var(--accent), var(--accent-hover));
     border-radius: 20px;
     padding: 50px 40px;
     text-align: center;
@@ -1014,8 +1011,8 @@ a:hover {
     align-items: center;
     gap: 8px;
     padding: 6px 16px;
-    background: rgba(79, 70, 229, 0.12);
-    border: 1px solid rgba(79, 70, 229, 0.25);
+    background: var(--accent-light);
+    border: 1px solid var(--border-color);
     border-radius: 9999px;
     color: var(--accent);
     font-size: 0.85rem;
@@ -1027,7 +1024,7 @@ a:hover {
 
 .jp-hero-badge:hover {
     transform: translateY(-1px);
-    background: rgba(79, 70, 229, 0.18);
+    background: var(--accent-light);
 }
 
 .jp-hero-title {
@@ -1040,7 +1037,7 @@ a:hover {
 }
 
 .jp-gradient-text {
-    background: linear-gradient(135deg, var(--accent) 0%, #a855f7 50%, #ec4899 100%);
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -1060,12 +1057,12 @@ a:hover {
     border: 1px solid var(--border-color);
     border-radius: 20px;
     padding: 8px;
-    box-shadow: 0 20px 40px -15px rgba(79, 70, 229, 0.15), var(--shadow-md);
+    box-shadow: 0 20px 40px -15px rgba(24, 34, 27, 0.1), var(--shadow-md);
     transition: all var(--transition);
 }
 
 [data-theme="dark"] .jp-search-wrapper {
-    background: rgba(30, 41, 59, 0.7);
+    background: var(--bg-card);
     border-color: rgba(255, 255, 255, 0.1);
     box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
     backdrop-filter: blur(16px);
@@ -1073,19 +1070,19 @@ a:hover {
 
 .jp-search-wrapper:focus-within {
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25), var(--shadow-lg);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent), var(--shadow-lg);
 }
 
 .jp-search-grid {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.3fr) minmax(0, 0.9fr) auto;
     align-items: center;
     gap: 8px;
-    flex-wrap: wrap;
 }
 
 .jp-search-input-group {
     flex: 1;
-    min-width: 180px;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -1099,6 +1096,13 @@ a:hover {
 .jp-search-input-group:focus-within {
     background: var(--bg-card);
     border-color: var(--accent);
+}
+
+.jp-search-input-group svg {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    color: var(--accent);
 }
 
 .jp-search-input-group input,
@@ -1119,7 +1123,7 @@ a:hover {
 
 .jp-search-btn {
     padding: 14px 28px;
-    background: linear-gradient(135deg, var(--accent) 0%, #7c3aed 100%);
+    background: var(--accent);
     color: #fff;
     border: none;
     border-radius: 14px;
@@ -1130,12 +1134,12 @@ a:hover {
     align-items: center;
     gap: 8px;
     transition: all var(--transition);
-    box-shadow: 0 4px 15px rgba(79, 70, 229, 0.35);
+    box-shadow: 0 4px 15px rgba(24, 34, 27, 0.16);
 }
 
 .jp-search-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(79, 70, 229, 0.45);
+    box-shadow: 0 8px 25px rgba(24, 34, 27, 0.2);
     color: #fff;
 }
 
@@ -1192,7 +1196,7 @@ a:hover {
     left: 0;
     right: 0;
     height: 3px;
-    background: linear-gradient(90deg, var(--accent), #ec4899);
+    background: linear-gradient(90deg, var(--accent), var(--accent-hover));
     opacity: 0;
     transition: opacity var(--transition);
 }
@@ -1214,7 +1218,9 @@ a:hover {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.4rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
     background: var(--accent-light);
     color: var(--accent);
     transition: transform var(--transition);
@@ -1259,7 +1265,7 @@ a:hover {
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent), #7c3aed);
+    background: linear-gradient(135deg, var(--accent), var(--accent-hover));
     color: #fff;
     font-size: 0.9rem;
     font-weight: 800;
@@ -1267,7 +1273,7 @@ a:hover {
     align-items: center;
     justify-content: center;
     margin: 0 auto 18px;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+    box-shadow: 0 4px 12px rgba(24, 34, 27, 0.18);
 }
 
 .jp-step-title {
@@ -1298,14 +1304,14 @@ a:hover {
     width: 72px;
     height: 72px;
     border-radius: 16px;
-    background: linear-gradient(135deg, var(--accent), #7c3aed);
+    background: linear-gradient(135deg, var(--accent), var(--accent-hover));
     color: #fff;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 1.8rem;
     font-weight: 800;
-    box-shadow: 0 4px 16px rgba(79, 70, 229, 0.25);
+    box-shadow: 0 4px 16px rgba(24, 34, 27, 0.18);
     flex-shrink: 0;
 }
 
@@ -1354,7 +1360,7 @@ a:hover {
 
 /* Modern Page Banner */
 .jp-page-banner {
-    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #4338ca 100%);
+    background: linear-gradient(135deg, #244d37 0%, var(--accent) 100%);
     padding: 48px 0 64px;
     position: relative;
     overflow: hidden;
@@ -1379,6 +1385,33 @@ a:hover {
     color: rgba(255, 255, 255, 0.85);
     font-size: 1rem;
     margin: 0;
+}
+
+@media (max-width: 991px) {
+    .jp-search-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .jp-search-btn {
+        justify-content: center;
+    }
+}
+
+@media (max-width: 575px) {
+    .jp-search-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }
 
 /* Modern Card Form */

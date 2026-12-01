@@ -6,14 +6,14 @@
     style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
     <h2 style="font-size:1.5rem; font-weight:800; margin:0;">👤 Employees</h2>
     <form method="GET" style="display:flex; gap:8px;">
-        <input type="text" name="q" value="{{ q }}" class="jp-form-control" placeholder="Search name or email..."
+        <input type="search" name="q" value="{{ q }}" class="jp-form-control" placeholder="Search name, email or qualifications..."
             style="width:260px;">
-        <button type="submit" class="jp-btn jp-btn-primary">Search</button>
+        <button type="submit" class="jp-btn jp-btn-primary" aria-label="Search employees">Search</button>
         {% if q %}<a href="{% url 'admin_panel:employees' %}" class="jp-btn jp-btn-outline">Clear</a>{% endif %}
     </form>
 </div>
 
-<div class="jp-card" style="padding:0; overflow:hidden;">
+<div class="jp-card jp-admin-table-wrap" style="padding:0;">
     <table class="jp-table">
         <thead>
             <tr>
@@ -29,7 +29,7 @@
         <tbody>
             {% for emp in employees %}
             <tr>
-                <td style="color:var(--text-muted);">{{ forloop.counter }}</td>
+                <td style="color:var(--text-muted);">{{ page_obj.start_index|add:forloop.counter0 }}</td>
                 <td>
                     <a href="{% url 'admin_panel:user_detail' emp.id %}" style="font-weight:600;">
                         {{ emp.get_full_name|default:"—" }}
@@ -50,10 +50,13 @@
                         style="padding:4px 10px; font-size:0.75rem; background:var(--accent-light); color:var(--accent);">View</a>
                     <a href="{% url 'admin_panel:user_edit' emp.id %}" class="jp-btn"
                         style="padding:4px 10px; font-size:0.75rem; background:var(--accent); color:#fff;">Edit</a>
-                    <a href="{% url 'admin_panel:toggle_user' emp.id %}" class="jp-btn"
-                        style="padding:4px 10px; font-size:0.75rem; background:{% if emp.is_active %}rgba(239,68,68,0.12){% else %}rgba(16,185,129,0.12){% endif %}; color:{% if emp.is_active %}var(--danger){% else %}var(--success){% endif %};">
-                        {% if emp.is_active %}Deactivate{% else %}Activate{% endif %}
-                    </a>
+                    <form method="post" action="{% url 'admin_panel:toggle_user' emp.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="jp-btn"
+                            style="padding:4px 10px; font-size:0.75rem; background:{% if emp.is_active %}rgba(239,68,68,0.12){% else %}rgba(16,185,129,0.12){% endif %}; color:{% if emp.is_active %}var(--danger){% else %}var(--success){% endif %};">
+                            {% if emp.is_active %}Deactivate{% else %}Activate{% endif %}
+                        </button>
+                    </form>
                 </td>
             </tr>
             {% empty %}
@@ -65,4 +68,5 @@
         </tbody>
     </table>
 </div>
+{% include 'admin_panel/pagination.html' %}
 {% endblock %}

@@ -9,8 +9,8 @@
           <div class="col-md-7">
             <h1 class="text-white font-weight-bold">Post A Job</h1>
             <div class="custom-breadcrumbs">
-              <a href="#">Home</a> <span class="mx-2 slash">/</span>
-              <a href="#">Job</a> <span class="mx-2 slash">/</span>
+              <a href="{% url 'jobapp:home' %}">Home</a> <span class="mx-2 slash">/</span>
+              <a href="{% url 'jobapp:job-list' %}">Jobs</a> <span class="mx-2 slash">/</span>
               <span class="text-white"><strong>Edit Job</strong></span>
             </div>
           </div>
@@ -31,7 +31,7 @@
               {% include 'messages.html' %}
           </div>
         </div>
-        <form  method="POST" enctype="multipart/form-data">
+        <form id="job-form" method="POST" enctype="multipart/form-data">
         <div class="row mb-5 p-4 p-md-5 border rounded">
           <div class="col-lg-12">
               <h3 class="text-black mb-5 border-bottom pb-2">Job Details</h3>
@@ -39,7 +39,7 @@
                         {% for field in form %}
                             {% for error in field.errors %}
                                 <div class="alert alert-danger alert-dismissable">
-                                    <a href="#" class="close" data-dismiss="alert" aria-label="close">&times;</a>
+                                    <button type="button" class="close" aria-label="Dismiss" onclick="this.parentElement.remove()">&times;</button>
                                     <strong>{{ field.label }}: {{ error|escape }}</strong>
                                 </div>
                             {% endfor %}
@@ -88,6 +88,11 @@
                                   {{ form.description }}
                               </div>
                               </div>
+                        {% elif field.name == 'tags' %}
+                              <div class="form-group">
+                                <label class="text-black" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                              </div>
                         {% elif field.name == 'company_description' %}
                               <div class="form-group">
                                 <label for="job-type">Company Description</label>
@@ -107,7 +112,7 @@
                                    class="form-control"
                                    name="{{ field.name }}"
                                    id="id_{{ field.name }}"
-                                   value="{{ field.value }}"
+                                   value="{{ field.value|default_if_none:'' }}"
                                    placeholder="{{ field.field.widget.attrs.placeholder }}">
                         </div>
                     {% endif %}
@@ -125,7 +130,7 @@
               </div>
             </div>
           </div>
-            </form>
+        </form>
 
         </div>
       </div>
