@@ -19,9 +19,9 @@ pip install -r requirements.txt
 ## Database
 
 ```
-The app uses SQLite. Locally, the database is stored in db.sqlite3.
-On Render's free plan, the database is on ephemeral storage and may be
-reset after a restart or redeploy. Set SQLITE_DB_PATH to change its location.
+By default, the app uses SQLite (db.sqlite3 locally, or SQLITE_DB_PATH if set).
+To use PostgreSQL, set DATABASE_URL or DB_NAME/DB_USER/DB_PASSWORD/DB_HOST/DB_PORT
+in your environment or in a local .env file (see .env.example).
 ```
 
 ## To migrate the database open terminal in project directory and type

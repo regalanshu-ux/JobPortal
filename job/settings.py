@@ -10,12 +10,36 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/3.0/ref/settings/
 """
 import os
+from urllib.parse import parse_qs, unquote, urlparse
 # import django_heroku removed for Vercel compatibility
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _load_dotenv(env_path):
+    """Load key=value pairs from a local .env file without overriding existing env vars."""
+    if not os.path.isfile(env_path):
+        return
+    with open(env_path, encoding='utf-8') as env_file:
+        for raw_line in env_file:
+            line = raw_line.strip()
+            if not line or line.startswith('#') or '=' not in line:
+                continue
+            if line.startswith('export '):
+                line = line[len('export '):].strip()
+            key, value = line.split('=', 1)
+            key = key.strip()
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+                value = value[1:-1]
+            if key:
+                os.environ.setdefault(key, value)
+
+
+_load_dotenv(os.path.join(BASE_DIR, '.env'))
 
 
 # SECURITY WARNING: don't run with debug turned on in production!
@@ -110,14 +134,71 @@ WSGI_APPLICATION = 'job.wsgi.application'
 
 
 
-DATABASES = {
-    'default': {
+def _build_database_config():
+    """Return DATABASES['default'] from DATABASE_URL or DB_* env vars, falling back to SQLite."""
+    conn_max_age = int(os.environ.get('DB_CONN_MAX_AGE', '60'))
+    database_url = os.environ.get('DATABASE_URL', '').strip()
+
+    if database_url:
+        parsed = urlparse(database_url)
+        scheme = parsed.scheme.lower()
+        if scheme in ('postgres', 'postgresql', 'pgsql'):
+            query = parse_qs(parsed.query)
+            options = {}
+            if 'sslmode' in query and query['sslmode']:
+                options['sslmode'] = query['sslmode'][0]
+            config = {
+                'ENGINE': 'django.db.backends.postgresql',
+                'NAME': unquote(parsed.path.lstrip('/')),
+                'USER': unquote(parsed.username or ''),
+                'PASSWORD': unquote(parsed.password or ''),
+                'HOST': parsed.hostname or 'localhost',
+                'PORT': str(parsed.port or 5432),
+                'CONN_MAX_AGE': conn_max_age,
+            }
+            if options:
+                config['OPTIONS'] = options
+            return config
+        if scheme == 'sqlite':
+            sqlite_path = unquote(parsed.path)
+            if sqlite_path.startswith('/') and os.name == 'nt' and len(sqlite_path) > 2 and sqlite_path[2] == ':':
+                sqlite_path = sqlite_path[1:]
+            return {
+                'ENGINE': 'django.db.backends.sqlite3',
+                'NAME': sqlite_path or os.path.join(BASE_DIR, 'db.sqlite3'),
+            }
+        raise ImproperlyConfigured(f'Unsupported DATABASE_URL scheme: {scheme}')
+
+    db_engine = os.environ.get('DB_ENGINE', '').strip().lower()
+    db_name = (os.environ.get('DB_NAME') or os.environ.get('PGDATABASE') or '').strip()
+    if db_engine in ('postgres', 'postgresql', 'django.db.backends.postgresql') or db_name:
+        if not db_name:
+            raise ImproperlyConfigured('Set DB_NAME (or PGDATABASE) when using PostgreSQL.')
+        config = {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': db_name,
+            'USER': os.environ.get('DB_USER') or os.environ.get('PGUSER', 'postgres'),
+            'PASSWORD': os.environ.get('DB_PASSWORD') or os.environ.get('PGPASSWORD', ''),
+            'HOST': os.environ.get('DB_HOST') or os.environ.get('PGHOST', 'localhost'),
+            'PORT': os.environ.get('DB_PORT') or os.environ.get('PGPORT', '5432'),
+            'CONN_MAX_AGE': conn_max_age,
+        }
+        sslmode = (os.environ.get('DB_SSLMODE') or os.environ.get('PGSSLMODE') or '').strip()
+        if sslmode:
+            config['OPTIONS'] = {'sslmode': sslmode}
+        return config
+
+    return {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': os.environ.get(
             'SQLITE_DB_PATH',
             os.path.join(BASE_DIR, 'db.sqlite3'),
         ),
     }
+
+
+DATABASES = {
+    'default': _build_database_config(),
 }
 #for debug toolbar
 INTERNAL_IPS = [

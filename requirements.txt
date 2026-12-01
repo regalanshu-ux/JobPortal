@@ -19,3 +19,4 @@ django-taggit
 djangorestframework-simplejwt
 pdfplumber
 pdfminer.six
+psycopg[binary]>=3.1.8
